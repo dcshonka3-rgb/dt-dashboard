@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F8F5EF">
+<title>D&T dashboard</title>
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="dt-icon.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* The look of David's marketing dashboard (Sunwave-Marketing public/map.css): cream page, quiet cards, black numbers.
+   A color means one kind of number: money green, jobs orange, leads and calls blue green. Good and bad are words only. */
+:root{--canvas:#F8F5EF;--card:#FCFAF6;--lift:#FFFDF9;--line:#E5DED3;--ink:#373B4D;--mute:#5F6575;--fill:#E6E4DF;--soft:#EFEDE8;--hover:#F6F4F0;--orange:#F38A3F;--money:#3AC39E;--good:#04765E;--bad:#993A31;--r:14px;
+--shadow:0 2px 6px rgba(55,59,77,.08),0 12px 32px rgba(55,59,77,.06);--float:0 12px 32px rgba(55,59,77,.16),0 2px 6px rgba(55,59,77,.08)}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;background:var(--canvas);color:var(--ink);font:400 16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}b,strong{font-weight:600}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.side{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:36px;min-height:76px;padding:0 32px;background:var(--canvas);border-bottom:1px solid var(--line)}
+.side img{height:54px;display:block}
+.side nav{display:flex;gap:28px;align-self:stretch}
+.side nav button{position:relative;display:flex;align-items:center;gap:8px;padding:0;font-size:17px;font-weight:600;color:var(--mute);white-space:nowrap}
+.side nav button:hover,.side nav [aria-current]{color:var(--ink)}.side nav [aria-current]{font-weight:700}
+.side nav [aria-current]:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;border-radius:2px;background:var(--orange)}
+.side .count{min-width:21px;padding:0 6px;border-radius:99px;background:var(--orange);color:#fff;font-size:13px;line-height:21px;font-weight:700;text-align:center}
+#updated{margin-left:auto;text-align:right;font-size:14px;color:var(--mute)}
+main{display:block;padding:26px 32px 40px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px 32px;flex-wrap:wrap;margin-bottom:20px}
+/* page names are for screen readers only: David wants no headings on the pages */
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.top p{color:var(--mute)}.top p b{color:var(--ink)}
+.go{background:var(--fill);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;padding:11px 18px;border-radius:var(--r)}.go:hover{background:#DCDAD4}
+/* a card holds, in order: title, number, one line, chart, key */
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.chart{display:flex;flex-direction:column;min-width:0;padding:20px 22px;background:var(--card);border-radius:var(--r);box-shadow:var(--shadow)}.full{grid-column:1/-1}
+h2{font-size:15px;font-weight:600}.kpi{display:block;margin-top:4px;font-size:34px;font-weight:700;line-height:1.15;letter-spacing:-.015em}
+.chart p{margin-top:3px;font-size:15px;color:var(--mute)}.chart p b{color:var(--ink)}
+.chart p b.good,.top p b.good,.good{color:var(--good)}.chart p b.bad,.top p b.bad,.bad{color:var(--bad)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px;font-size:14px}.lg span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:var(--c)}.lg .dash:before{width:22px;height:0;border-radius:0;background:none;border-top:2px dashed var(--mute);vertical-align:4px}
+.cc{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:auto;padding-top:16px}
+.cc button{display:block;padding:0;border-radius:10px;text-align:center}.cc button:hover,.cc button:focus-visible{background:var(--soft)}
+.st{height:190px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-bottom:1px solid var(--line)}.full .st{height:210px}
+.st b{font-size:14px;margin-bottom:5px}.st i{display:block;width:min(30px,62%);background:var(--c);margin-top:2px}.st i:first-of-type{border-radius:6px 6px 0 0;margin-top:0}
+.day{display:block;margin:8px 0 4px;font-size:13px;line-height:1.25;color:var(--mute)}.now .day{color:var(--ink);font-weight:600}
+.tip{position:absolute;z-index:2;bottom:calc(100% - 34px);transform:translateX(-50%);background:var(--lift);border-radius:var(--r);box-shadow:var(--float);padding:9px 13px;font-size:14px;white-space:nowrap;pointer-events:none;text-align:left}.tip strong{display:block}.tip[hidden]{display:none}
+.hb{list-style:none;padding:0;margin-top:18px;display:grid;gap:12px}.hb li{display:grid;grid-template-columns:132px 1fr;gap:12px;align-items:center;font-size:15px}.hb div{display:flex;align-items:center;gap:8px}.hb i{height:12px;min-width:6px;border-radius:99px;background:var(--c)}
+/* results */
+.gbar,.pips{display:flex;height:12px;margin-top:auto}.gbar{border-radius:99px;background:var(--fill);overflow:hidden}.gbar i{background:var(--money)}.gbar .soon{background:#AEE4D3}.pips{gap:5px}.pips i{flex:1;border-radius:99px;background:var(--fill)}.pips .on{background:var(--orange)}
+.goal{gap:0}.goal p{margin-bottom:16px}.goal .lg{margin-top:12px}
+.plot{position:relative;--h:240px;margin-top:20px}.plot svg{position:absolute;left:0;top:0;width:100%;height:var(--h);overflow:visible}
+.plot polyline{fill:none;stroke:var(--money);stroke-width:3;stroke-linejoin:round;vector-effect:non-scaling-stroke}.plot polygon{fill:var(--money);opacity:.12}.plot line{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}
+.cols{position:relative;display:grid}.cols button{display:block;padding:0 0 8px;border-radius:10px;text-align:center}.cols button:hover{background:rgba(55,59,77,.04)}.cols button:focus-visible{outline-offset:-2px}.cols [aria-pressed=true]{background:rgba(55,59,77,.07)}
+.area{display:block;position:relative;height:var(--h)}.area i{position:absolute;left:50%;width:13px;height:13px;margin:-6.500px;border-radius:50%;background:var(--money);border:2px solid var(--card)}.area .now,.area .best{width:18px;height:18px;margin:-9px}.area .now{background:var(--orange)}.area .best{background:var(--good)}
+.cols .day{margin-top:16px}.val{display:block;font-size:14px;font-weight:600}
+.pick{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;border-top:1px solid var(--line);padding-top:14px;margin-top:12px;color:var(--mute);font-size:15px}.pick strong,.pick b{color:var(--ink)}
+.months{list-style:none;padding:0;margin-top:14px;display:grid;grid-template-columns:repeat(6,1fr);gap:0 28px}
+.months li{border-top:1px solid var(--line);padding:12px 0 2px;font-size:14px;color:var(--mute)}.months strong{display:block;color:var(--ink);white-space:nowrap}.months i{font-style:normal;font-weight:400;color:var(--mute)}.months b{display:block;font-size:22px;font-weight:700;line-height:1.35;color:var(--ink)}.months em{font-style:normal;font-weight:600}
+.aim .st{position:relative}.aim .st:after{content:"";position:absolute;left:0;right:0;bottom:var(--aim);border-top:2px dashed var(--mute)}.aim .st b{position:relative;z-index:1;padding:0 4px;border-radius:4px;background:var(--card)}
+.answer{margin-bottom:20px}.answer .kpi{font-size:60px;line-height:1.05}.answer h2{font-size:19px}.answer .amount{font-size:19px;margin-bottom:0}
+.extra{margin-bottom:20px}.amount{color:var(--mute);font-size:15px;margin-bottom:14px}.amount .kpi{display:inline-block;color:var(--ink);margin-right:3px}.extra p{margin-top:12px}
+.meter{position:relative;height:12px;border-radius:99px;background:var(--fill)}.meter i{display:block;height:100%;border-radius:99px;background:var(--money)}
+/* to do */
+.list{list-style:none;padding:0;background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}.list li+li{border-top:1px solid var(--line)}
+.list label{display:flex;align-items:center;gap:16px;padding:16px 22px;cursor:pointer}.list label:hover{background:var(--hover)}
+.list input{position:absolute;opacity:0}.box{width:32px;height:32px;border-radius:10px;flex:none;display:grid;place-items:center;border:2px solid #8A8F9C;background:var(--lift);transition:background .12s}
+.box svg{width:22px;fill:none;stroke:#fff;stroke-width:3.500;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .2s}
+input:checked+.box{background:var(--good);border-color:var(--good)}input:checked+.box svg{stroke-dashoffset:0}input:focus-visible+.box{outline:2px solid var(--orange);outline-offset:2px}
+.txt{flex:1;min-width:0}.txt strong{display:block;font-size:17px;overflow-wrap:anywhere}.list small{display:block;font-size:15px;color:var(--mute)}input:checked~.txt strong{text-decoration:line-through;color:var(--mute)}
+.amt{text-align:right;font-weight:600;font-size:17px}.amt small{font-weight:400;white-space:nowrap}
+.add{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}.add input{flex:1;min-width:0;font:inherit;color:inherit;background:var(--lift);border:1px solid #8A8F9C;border-radius:var(--r);padding:11px 16px}.add .go:disabled{opacity:.6;cursor:default}.add p{width:100%;font-size:15px}
+.mine{display:flex;align-items:center}.mine label{flex:1;min-width:0}.drop{margin-right:14px;padding:10px;border-radius:10px;font-size:15px;color:var(--mute)}.drop:hover{background:var(--hover);color:var(--bad)}
+.fine{margin-top:18px;font-size:14px;color:var(--mute)}.err{font-size:19px}
+.bone{display:block;border-radius:var(--r);background:linear-gradient(90deg,#EFEDE8 30%,#FCFAF6 50%,#EFEDE8 70%) 0 0/300% 100%;animation:shine 1.3s linear infinite}
+@keyframes shine{from{background-position:100% 0}to{background-position:-50% 0}}
+@media(max-width:980px){.months{grid-template-columns:repeat(3,1fr);row-gap:14px}}
+@media(max-width:900px){
+.side{position:static;flex-wrap:wrap;gap:0 16px;padding:12px 16px 0}.side img{height:46px}.side nav{order:3;width:100%;justify-content:space-between;height:48px;margin-top:4px;gap:8px}.side nav button{font-size:16px}#updated{font-size:13px}
+main{padding:20px 16px 32px}.charts{grid-template-columns:minmax(0,1fr);gap:14px}.extra{margin-bottom:14px}.chart{padding:18px 16px}.st,.full .st{height:160px}.st b{font-size:12px}.day{font-size:12px}.hb li{grid-template-columns:112px 1fr;font-size:14px}
+.plot{--h:190px}.val{display:none}.pick strong{width:100%}
+.list label{padding:15px 16px;gap:12px;flex-wrap:wrap}.txt{flex-basis:60%}.amt{width:100%;padding-left:44px;text-align:left;font-size:16px}.amt small{display:inline;margin-left:7px}.drop{margin-right:6px}
+.months{grid-template-columns:1fr;row-gap:0}.months li{display:grid;grid-template-columns:1fr auto 74px;gap:8px;align-items:center;padding:10px 0}.months b{order:3;font-size:17px;text-align:right}.months li>span{white-space:nowrap}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="side"><img src="logo.png" alt="D&T Mobile Detailing"><nav id="nav"></nav><p id="updated" role="status">Loading the numbers</p></header><main id="main"></main>
+<script>
+const $ = id => document.getElementById(id);
+const usd = c => '$' + Math.round(c / 100).toLocaleString('en-US');
+const n = (k, one, many) => `${k} ${k === 1 ? one : many}`, sum = (a, f) => a.reduce((t, x) => t + f(x), 0), pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '';
+const mins = m => m < 120 ? `${m} min` : m < 2880 ? `${(m / 60).toFixed(1)} hrs` : `${Math.round(m / 1440)} days`;
+const raw = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+let key = location.hash.slice(1);
+let had = '';   // the key that worked here last time. A new one is only saved once it opens the numbers.
+try { had = localStorage.getItem('dt-key') || ''; } catch {}
+key = key || had;
+addEventListener('hashchange', () => location.reload());   // the link was pasted into a tab that already had the page open
+const tabs = [['weeks', 'Results'], ['todo', 'To do'], ['leads', 'Leads'], ['calls', 'Calls']];
+// columns: one per week or month, stacked when there are several series. parts = [field, name, color], bottom one first
+function cols(title, say, rows, parts, o = {}) {
+  const total = r => sum(parts, p => r[p[0]] || 0), top = o.max || Math.max(1, ...rows.map(total)), show = o.show || (v => v), last = rows.length - 1;
+  const tip = (r, i) => [(/ /.test(r.name) ? 'Week of ' : '') + r.name + (i === last ? ', so far' : ''), ...(o.empty && !r[o.empty] ? [] : [...parts].reverse().map(p => `${show(r[p[0]] || 0)} ${p[1]}`)), ...(o.more ? [o.more(r)] : [])].join('|');
+  return `<section class="chart ${o.full ? 'full' : ''} ${o.cls || ''}"${o.aim ? ` style="--aim:${o.aim / top * 80}%"` : ''}><h2>${title}</h2>${o.kpi ? `${o.beside ? '<div class="amount">' : ''}<b class="kpi">${o.kpi}</b>${o.beside ? ` ${o.beside}</div>` : ''}` : ''}<p>${say}</p>${o.key || ''}${parts.length > 1 ? `<div class="lg">${parts.map(p => `<span style="--c:${p[2]}">${p[3] || p[1]}</span>`).join('')}</div>` : ''}<div class="cc">${rows.map((r, i) => {
+    const [mo, dy] = r.name.split(' '), n = total(r);
+    return `<button class="${i === last ? 'now' : ''}" data-tip="${tip(r, i)}" aria-label="${tip(r, i).replace(/\|/g, ', ')}"><span class="st"><b>${o.empty && !r[o.empty] ? '' : show(n)}</b>${[...parts].reverse().map(p => r[p[0]] ? `<i style="--c:${p[2]};height:${r[p[0]] / top * 80}%"></i>` : '').join('')}</span><span class="day">${dy ? `${mo}<br>${dy}` : mo.slice(0, 3)}</span></button>`; }).join('')}<div class="tip" hidden></div></div></section>`;
+}
+// sideways bars for how long people waited
+function bars(title, kpi, say, rows) {
+  const top = Math.max(1, ...rows.map(r => r[1]));
+  return `<section class="chart"><h2>${title}</h2><b class="kpi">${kpi}</b><p>${say}</p><ul class="hb">${rows.map(([name, v]) => `<li><span>${name}</span><div><i style="--c:${name === 'Never' ? '#CA6C53' : '#03A6B0'};width:${v / top * 82}%"></i><b>${v}</b></div></li>`).join('')}</ul></section>`;
+}
+function tip(e) {
+  const b = e.target.closest && e.target.closest('[data-tip]');
+  document.querySelectorAll('.tip').forEach(t => t.hidden = true);
+  if (!b) return;
+  const t = b.parentNode.querySelector('.tip'), [name, ...lines] = b.dataset.tip.split('|'), head = document.createElement('strong');
+  head.textContent = name; t.replaceChildren(head, ...lines.flatMap((x, i) => i ? [document.createElement('br'), x] : [x])); t.hidden = false;
+  const half = t.offsetWidth / 2, at = b.offsetLeft + b.offsetWidth / 2;
+  t.style.left = Math.max(half, Math.min(b.parentNode.offsetWidth - half, at)) + 'px';
+}
+for (const on of ['mouseover', 'focusin', 'click']) document.addEventListener(on, tip);
+// true when our own calls and texts are more than a day and a half behind, so the newest counts are short
+const behind = () => d.voice && d.updated - new Date(d.voice.last) > 36 * 36e5;
+let d = null, tab = 'weeks', pick = -1, todo = 0;
+
+function nav() {
+  $('nav').innerHTML = tabs.map(([id, name]) => `<button data-tab="${id}" ${id === tab ? 'aria-current="page"' : ''}><span>${name}</span>${id === 'todo' && todo ? `<b class="count">${todo}</b>` : ''}</button>`).join('');
+}
+const GOAL = 10, MONTH = 1000000;   // jobs booked per week, and the month's revenue in cents that earns Rocky extra pay
+function bar() {
+  const booked = d.done + d.open + d.left, more = GOAL - booked;
+  return `<section class="chart goal"><h2>Jobs booked this week</h2><b class="kpi">${booked} of ${GOAL}</b><p>${more > 0 ? `${more} more to fill the week` : 'Goal hit. The week is full.'}</p><div class="pips" aria-hidden="true">${Array.from({length: GOAL}, (_, i) => `<i class="${i < booked ? 'on' : ''}"></i>`).join('')}</div></section>`;
+}
+function goal() {
+  const m = d.months[d.months.length - 1], made = m.rev, more = d.rocky.coming, gap = MONTH - made - more, now = new Date(), end = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const wide = v => Math.min(100, v / MONTH * 100), hit = made >= MONTH;
+  const say = hit ? `<b>${m.name} goal hit.</b> You earned the extra pay.` : `${more ? `<b>${usd(more)}</b> more is on the calendar. ` : ''}${gap > 0 ? `Book another <b>${usd(gap)}</b> by ${m.name} ${end}` : 'Finish what is booked'} to earn the extra pay.`;
+  return `<section class="chart goal"><h2>${m.name} goal: $10,000</h2><b class="kpi">${usd(made)}</b><p>${hit ? '' : `<b>${usd(MONTH - made)}</b> to go. `}${say}</p><div class="gbar" role="img" aria-label="${usd(made)} of $10,000 made, ${usd(more)} more booked"><i style="width:${wide(made)}%"></i><i class="soon" style="width:${Math.min(wide(more), 100 - wide(made))}%"></i></div><div class="lg"><span style="--c:#3AC39E">Made</span><span style="--c:#AEE4D3">On the calendar</span></div></section>`;
+}
+// The share of new leads Rocky answers within 10 minutes. 90% doubles his pay per job.
+function answer() {
+  const a = d.answers; if (!a) return '';
+  const rows = a.map(x => ({...x, rate: x.leads ? Math.round(x.fast / x.leads * 100) : 0})), w = rows[rows.length - 1], hit = w.leads && w.fast >= .9 * w.leads;
+  const untimed = w.new - w.leads, why = 'booked online, or their call or text is not in yet';
+  const say = !w.new ? 'No new leads yet this week.' : !w.leads ? `No answer times for them yet: they ${why}.` : `<b>${w.fast} of ${w.leads}</b> new leads this week.${untimed > 0 ? ` <b>${untimed} more</b> ${why}.` : ''} ${hit ? '<b class="good">Goal hit. Every job he books pays $20.</b>' : '<b class="bad">Below the goal.</b> At 90%, every job he books pays $20 instead of $10.'}`;
+  return cols('New leads answered within 10 minutes', say + (d.voice ? ` Calls and texts are in through ${d.voice.through}.` : ''), rows, [['rate', 'answered within 10 minutes', '#03A6B0']],
+    {full: 1, cls: 'answer aim', kpi: w.leads ? w.rate + '%' : w.new || 'None yet', beside: w.leads || !w.new ? 'goal 90%' : `new ${w.new === 1 ? 'lead' : 'leads'} this week`, max: 100, aim: 90, show: v => v + '%', empty: 'leads', more: x => x.leads ? `${x.partial && behind() ? `Calls and texts only through ${d.voice.through}|` : ''}${x.fast} of ${n(x.leads, 'new lead', 'new leads')}${x.new > x.leads ? `|${x.new - x.leads} more with no answer time` : ''}` : `${n(x.new, 'new lead', 'new leads')}${x.new ? ', no answer times yet' : ''}`, key: '<div class="lg"><span style="--c:#03A6B0">Each week</span><span class="dash">Goal 90%</span></div>'});
+}
+// Rocky's other bonuses: Google reviews and maintenance plans. David took the pay per job card off 12/18; d.bonus still has the numbers.
+function bonuses() {
+  const c = d.counts, meter = (v, of) => `<div class="meter" aria-hidden="true"><i style="width:${Math.min(100, v / of * 100)}%"></i></div>`;
+  if (!c) return '';
+  const li = (title, big, small, m, say) => `<section class="chart"><h2>Bonus: ${title}</h2><div class="amount"><b class="kpi">${big}</b> ${small}</div>${m}<p>${say}</p></section>`;
+  const on = at => at ? ` Counted ${new Date(at + 'T12:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric'})}.` : '';
+  const next = (v, goal, what) => v >= goal ? '<b class="good">Bonus earned.</b>' : `<b>${goal - v} more</b> ${what}`;
+  return `<div class="charts extra">`
+    + (c ? li('Google reviews', c.reviews, `of ${c.reviewGoal}`, meter(c.reviews, c.reviewGoal), next(c.reviews, c.reviewGoal, 'to the next bonus.') + on(c.reviewsAt))
+      + (c.plans == null ? '' : li('maintenance plans', c.plans, `of ${c.planGoal}`, meter(c.plans, c.planGoal), next(c.plans, c.planGoal, `to the next bonus. There is one every ${c.planStep} plans.`) + (c.planEarned > c.plans ? ` The one at ${c.planEarned} is already earned.` : '') + ` A plan counts after its second service.${c.planWaiting ? ` <b>${c.planWaiting}</b> signed up and still waiting on it.` : ''}${c.planUnmatched ? ` <b>${n(c.planUnmatched, 'name', 'names')}</b> in the plan sheet can’t be found in Urable. Check the spelling.` : ''}` + on(c.at))) : '')
+    + '</div>';
+}
+function months() {
+  const m = d.months, last = m.length - 1, top = Math.max(...m.map(x => x.rev)), usual = sum(m, x => x.rev) / Math.max(1, sum(m, x => x.jobs));
+  return `<section class="chart full"><h2>Money each month</h2><p>Whole business, with the average job.</p><ul class="months">${m.map((x, i) => `<li><strong>${x.name}${i === last ? '<i> so far</i>' : ''}${x.rev === top ? '<i> best</i>' : ''}</strong><b>${usd(x.rev)}</b><span>${n(x.jobs, 'job', 'jobs')} at <em class="${x.avg >= usual ? 'good' : 'bad'}">${usd(x.avg)}</em></span></li>`).join('')}</ul></section>`;
+}
+function weeks() {
+  const all = [...d.rocky.weeks].reverse(), last = all.length - 1, now = all[last], past = all.slice(0, last);
+  const usual = sum(past, w => w.rev) / past.length, best = past.reduce((a, w) => w.rev > a.rev ? w : a), top = Math.max(best.rev, now.rev, 1);
+  const ahead = [...past].sort((a, b) => a.rev - b.rev).find(w => w.rev > now.rev);
+  const say = ahead ? `This week so far. ${usd(ahead.rev - now.rev)} more passes ${ahead.name}.` : `<b class="good">New best week.</b> The old best was ${usd(best.rev)}.`;
+  const at = pick < 0 ? last : pick, w = all[at], y = r => 100 - r / top * 100, x = i => (i + .5) / all.length * 100;
+  const line = all.map((v, i) => `${x(i)},${y(v.rev)}`).join(' ');
+  const facts = [[usd(w.rev), 'made'], [w.jobs, w.jobs === 1 ? 'job' : 'jobs'], [w.jobs ? usd(w.rev / w.jobs) : 'None', 'average job'], [w.jobs ? Math.round(w.add / w.jobs * 100) + '%' : 'None', 'with an add-on'], [usd(w.unpaid), 'unpaid']];
+  if (w.open) facts.push([w.open, 'to close out']);
+  return `<h1>Rocky’s results</h1>${answer()}${bonuses()}<div class="charts">${goal()}${bar()}
+<section class="chart full"><h2>Money each week</h2><b class="kpi">${usd(now.rev)}</b><p>${say}</p>
+<div class="lg"><span style="--c:#F38A3F">This week</span><span style="--c:#04765E">Best week ${usd(best.rev)}</span><span class="dash">Usual week ${usd(usual)}</span></div>
+<div class="plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="${x(0)},100 ${line} ${x(last)},100"/><line x1="0" x2="100" y1="${y(usual)}" y2="${y(usual)}"/><polyline points="${line}"/></svg>
+<div class="cols" style="grid-template-columns:repeat(${all.length},minmax(0,1fr))">${all.map((v, i) => { const [mo, dy] = v.name.split(' '); return `<button data-week="${i}" aria-pressed="${i === at}" aria-label="${i === last ? 'This week' : v.name}, ${usd(v.rev)}"><span class="area"><i class="${i === last ? 'now' : v === best ? 'best' : ''}" style="top:${y(v.rev)}%"></i></span><span class="day">${mo}<br>${dy}</span><span class="val">${usd(v.rev)}</span></button>`; }).join('')}</div></div>
+<div class="pick" aria-live="polite"><strong>${at === last ? 'This week' : w.name}</strong>${facts.map(f => `<span><b>${f[0]}</b> ${f[1]}</span>`).join('')}</div></section>${months()}</div>`;
+}
+const day = () => new Date().toDateString();
+let ticks = {};
+try { ticks = JSON.parse(localStorage.getItem('dt-ticks')) || {}; } catch {}
+// a check lasts for the day, and comes off if Urable shows more of that item than when it was checked
+const old = x => x.done && new Date(x.done).toDateString() !== day();   // finished on an earlier day
+const ticked = t => t.mine ? !!t.done : ticks.day === day() && ticks[t.id] >= t.k;
+
+// Tasks people type in. They live encrypted in their own private repo, so the hourly update never touches them.
+// d.tasksKey can only read and change that one repo. It comes sealed inside data.json, so everyone with the full link can add, check and remove tasks.
+const SAVE = 'https://api.github.com/repos/dcshonka3-rgb/dt-tasks/contents/tasks.json';
+const safe = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+let tasks = [], draft = '', busy = false, saves = 0, oops = '';
+const aes = () => crypto.subtle.importKey('raw', raw(key), 'AES-GCM', false, ['encrypt', 'decrypt']);
+const unseal = async box => JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: raw(box.iv)}, await aes(), raw(box.data))));
+const b64 = x => btoa(String.fromCharCode(...new Uint8Array(x)));
+async function seal(x) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  return JSON.stringify({iv: b64(iv), data: b64(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, await aes(), new TextEncoder().encode(JSON.stringify(x))))});
+}
+async function github(body) {
+  const r = await fetch(SAVE, {method: body ? 'PUT' : 'GET', cache: 'no-store', headers: {Authorization: 'Bearer ' + d.tasksKey, Accept: 'application/vnd.github+json'}, ...(body && {body: JSON.stringify(body)})});
+  if (!r.ok) throw Object.assign(new Error('GitHub answered ' + r.status), {status: r.status});
+  return r.json();
+}
+async function latest() {
+  const f = await github();
+  return {sha: f.sha, list: await unseal(JSON.parse(atob(f.content.replace(/\s/g, ''))))};
+}
+async function loadTasks() {
+  if (busy || !d || !d.tasksKey) return;
+  const before = saves;
+  let next;
+  try { next = (await latest()).list; } catch { return; }
+  if (busy || saves !== before || JSON.stringify(next) === JSON.stringify(tasks)) return;
+  tasks = next; show();
+}
+// change the newest saved list, and try once more if another device saved at the same moment
+async function save(change) {
+  if (busy) return false;
+  busy = true; saves++; oops = ''; show();
+  let ok = false;
+  try {
+    for (let go = 0; !ok; go++) {
+      const now = await latest(), list = change(now.list.filter(x => !old(x)));
+      try { await github({message: 'Tasks', sha: now.sha, content: btoa(await seal(list))}); tasks = list; ok = true; }
+      catch (e) { if (e.status !== 409 || go) throw e; }
+    }
+  } catch (e) { oops = [401, 403, 404].includes(e.status) ? 'Tasks cannot be saved right now. Tell David the task key needs replacing.' : 'That did not save. Check your internet and try again.'; }
+  busy = false;
+  return ok;
+}
+function adder() {
+  if (!d.tasksKey) return '';
+  return `<form class="add" id="add"><input id="task" maxlength="140" autocomplete="off" placeholder="Add a task" aria-label="Add a task" value="${safe(draft)}"><button class="go" ${busy ? 'disabled' : ''}>${busy ? 'Saving' : 'Add'}</button>${oops ? `<p class="bad" role="alert">${oops}</p>` : ''}</form>`;
+}
+function jobs() {
+  const r = d.rocky, t = tasks.filter(x => !old(x)).map(x => ({id: x.id, mine: 1, done: x.done, name: safe(x.text), how: `Added ${new Date(x.at).toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'})}`}));
+  if (r.late) t.push({id: 'close', k: r.late, name: `Close out ${n(r.late, 'past job', 'past jobs')}`, how: 'Open each one and mark it completed. If it never happened, cancel it.', money: r.lateWorth, note: 'not counted yet'});
+  if (r.unpaid) t.push({id: 'collect', k: r.unpaid, name: `Collect on ${n(r.unpaid, 'finished job', 'finished jobs')}`, how: 'Text the invoice again. If they paid cash or check, record it.', money: r.owed, note: 'still owed'});
+  if (d.next < GOAL) t.push({id: 'book', k: GOAL - d.next, name: `Book ${n(GOAL - d.next, 'more job', 'more jobs')} for next week`, how: `${d.next || 'None'} booked so far. The goal is ${GOAL} every week.`});
+  if (new Date().getDay() % 6) t.push({id: 'texts', k: 5, name: 'Send today’s 5 win-back texts', how: 'Names and the message are in today’s D&T to-do on the Urable calendar.'});
+  return t;
+}
+function checklist() {
+  const t = jobs(), did = t.filter(ticked).length;
+  return `<div class="top"><div><h1>Rocky’s to-do</h1><p>${!t.length || did === t.length ? '<b>All done for today.</b>' : `<b>${did} of ${t.length} done.</b> Tap one when you finish it.`}</p></div><a class="go" href="https://app.urable.com/" target="_blank" rel="noopener">Open Urable</a></div>
+${adder()}<ul class="list">${t.map(x => `<li class="${x.mine ? 'mine' : ''}"><label><input type="checkbox" data-id="${x.id}" ${ticked(x) ? 'checked' : ''}><span class="box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.500l5 5L19.500 7"/></svg></span><span class="txt"><strong>${x.name}</strong><small>${x.how}</small></span>${x.money ? `<span class="amt">${usd(x.money)}<small>${x.note}</small></span>` : ''}</label>${x.mine ? `<button class="drop" data-drop="${x.id}" aria-label="Remove ${x.name}" ${busy ? 'disabled' : ''}>Remove</button>` : ''}</li>`).join('')}</ul><p class="fine">Checks clear each morning. Anything still open in Urable comes back. Tasks you add go away the day after they are checked.</p>`;
+}
+const views = {
+  weeks,
+  todo: checklist,
+  leads: () => {
+    const a = d.all, [now, was] = a.new, r = d.replyMonths, m = r[r.length - 1], old = r[r.length - 2], odds = Math.round(a.people / Math.max(1, a.booked));
+    const move = behind() ? `but our own calls and texts are only in through ${d.voice.through}, so the real number is likely higher` : now === was ? 'the same as the 4 weeks before' : `<b class="${now > was ? 'good' : 'bad'}">${now > was ? 'up' : 'down'} from ${was}</b> the 4 weeks before`;
+    const [jn, jw] = d.bookings;
+    // the website group shows up once the first website call is matched
+    const site = (a.weeks.some(x => x.site) || a.money.some(x => x.site)), tapped = c => site ? [['site', 'called from our website', c, 'Called from our website']] : [];
+    const cash = a.money, from = s => sum(cash, x => x[s]);
+    const ads = d.lsa, cost = sum(ads, x => x.spend), won = sum(ads, x => x.booked), back = d.repeats, b = back[back.length - 1], need = Math.ceil(b.people / 4) - b.back;
+    return `<div class="top"><div><h1>Leads and bookings</h1><p>Each person counts once. Past customers are left out.</p></div></div><div class="charts">`
+      + cols('New people each week', `In the last 4 weeks, ${move}.${d.lastLead ? ` The last LSA lead came ${d.lastLead}.` : ''}${a.site.length ? ` Website callers in the last 90 days found us through ${a.site.map(x => `${x[0]} (${x[1]})`).join(', ')}.` : ''}`, a.weeks, [['google', 'from LSA', '#026A76', 'LSA (Local Services Ads)'], ['online', 'booked online', '#03A6B0', 'Booked online'], ...tapped('#5CBFC6'), ['unknown', 'from somewhere we can’t tell', '#98D8DA', 'Can’t tell']], {full: 1, kpi: now})
+      + cols('Did they book?', `Booked a job, over the last 90 days. The newest month is still filling in.`, a.months.map(x => ({...x, not: x.people - x.booked})), [['booked', 'booked a job', '#F38A3F', 'Booked a job'], ['not', 'did not', '#DCDAD4', 'Not yet']], {kpi: `1 in ${odds}`, more: x => `${pct(x.booked, x.people) || '0%'} booked`})
+      + cols('Wait for a text back', `The usual wait in ${m.name}, for people who text from LSA. ${m.wait != null && old.wait != null ? `<b class="${m.wait <= old.wait ? 'good' : 'bad'}">${m.wait <= old.wait ? 'Faster' : 'Slower'} than ${old.name}.</b>` : ''} Lower is better.${d.texts[1] > d.texts[0] ? ` <b class="bad">${d.texts[1] - d.texts[0]} of ${d.texts[1]}</b> in the last 4 weeks never got an answer and still count as waiting.` : ''}`, r, [['wait', 'was the usual wait', '#03A6B0']], {kpi: m.wait == null ? 'None yet' : mins(m.wait), show: mins, empty: 'texts', more: x => `${x.answered} of ${n(x.texts, 'text', 'texts')} answered`})
+      + cols('LSA cost per booked job', `Since ${ads[0].name}: <b>${usd(cost)}</b> spent, <b>${n(won, 'lead', 'leads')}</b> booked, <b>${usd(sum(ads, x => x.rev))}</b> made from them so far. Lower is better.`, ads.map(x => ({...x, each: x.booked ? x.spend / x.booked : 0})), [['each', 'per booked job', '#3AC39E']], {kpi: won ? usd(cost / won) : 'None yet', show: usd, empty: 'booked', more: x => `${usd(x.spend)} spent, ${x.booked} booked`})
+      + cols('Customers who come back', `<b>${b.back} of ${b.people}</b> customers have had more than one job. ${need > 0 ? `<b>${need} more</b> to reach the 2027 goal of 1 in 4.` : '<b class="good">2027 goal hit.</b>'}`, back.map(x => ({...x, rate: x.people ? Math.round(x.back / x.people * 100) : 0})), [['rate', 'came back', '#F38A3F']], {cls: 'aim', kpi: pct(b.back, b.people) || 'None yet', max: 30, aim: 25, show: v => v + '%', empty: 'people', more: x => `${x.back} of ${x.people} customers`, key: '<div class="lg"><span style="--c:#F38A3F">All customers up to that month</span><span class="dash">Goal 25%</span></div>'})
+      + cols('Money by source', `Finished jobs since ${cash[0].name}: <b>${usd(from('google'))}</b> from LSA, <b>${usd(from('online'))}</b> booked online, ${site ? `<b>${usd(from('site'))}</b> called from our website, ` : ''}<b>${usd(from('unknown'))}</b> we can’t tell. Repeat jobs count toward how the person first came to us.`, cash, [['google', 'from LSA', '#04765E', 'LSA (Local Services Ads)'], ['online', 'booked online', '#3AC39E', 'Booked online'], ...tapped('#74D5BB'), ['unknown', 'from somewhere we can’t tell', '#AEE4D3', 'Can’t tell']], {full: 1, kpi: usd(from('google') + from('online') + from('site') + from('unknown')), show: usd})
+      + cols('Jobs booked each week', `In the last 4 weeks, from everywhere, repeat customers too. That is ${jn === jw ? 'the same as' : `<b class="${jn > jw ? 'good' : 'bad'}">${jn > jw ? 'up' : 'down'} from ${jw}</b>`} the 4 weeks before.`, d.madeWeeks, [['jobs', 'jobs booked', '#F38A3F']], {full: 1, kpi: jn})
+      + `</div><p class="fine">Close, not exact: some unknown callers are spam or vendors.${a.answer ? ' A stranger’s single call counts only if it lasted 30 seconds or they left a voicemail.' : ''}${a.answer ? ` Calls and texts to our own number are through ${d.voice.through}.` : ' People who only called or texted our own number are not in yet.'}</p>`;
+  }};
+views.calls = () => {
+  const head = p => `<div class="top"><div><h1>Calls and texts</h1><p>${p}</p></div></div>`, v = d.voice;
+  if (!v) return head('The first Google Voice numbers are on the way.');
+  const a = v.four, b = v.before, got = x => x.back + x.through, t = m => m == null ? 'None' : mins(m), share = pct(got(a), a.missed), before = pct(got(b), b.missed);
+  const x = (d.alerts || []).find(x => x.day === new Intl.DateTimeFormat('en-CA', {timeZone: 'America/New_York'}).format(new Date()));
+  const today = x ? ` Today: <b>${n(x.missed, 'missed call', 'missed calls')}</b>, ${n(x.voicemails, 'voicemail', 'voicemails')} and ${n(x.texts, 'text', 'texts')} in.` : '';
+  const old = Date.now() - new Date(v.last) > 10 * 864e5, row = x => ({...x, got: got(x)});
+  const key = [['answered', 'answered', '#3AC39E', 'Answered'], ['got', 'missed, then we talked', '#EDB635', 'Missed, then we talked'], ['never', 'never heard from us', '#CA6C53', 'Never heard from us']];
+  return head(`<b>${a.never} missed callers</b> never heard from us in the 4 weeks through ${v.through}. ${a.realNever} of them were a customer, an LSA lead or left a voicemail.${old ? ' <b class="bad">These numbers are old, tell David.</b>' : ''}${today}`) + '<div class="charts">'
+    + cols('Calls each week', `Of missed callers heard back from us, 4 weeks through ${v.through}${before ? `, against ${before} the 4 weeks before` : ''}.`, v.weeks.map(row), key, {full: 1, kpi: share || 'None'})
+    + bars('How fast we got back to missed calls', t(a.wait), `The usual wait, 4 weeks through ${v.through}.`, v.callWaits)
+    + bars('How fast we answered texts', t(a.textWait), `The usual wait, 4 weeks through ${v.through}.`, v.textWaits)
+    + cols('Missed calls we got back to, by month', 'Higher is better.', v.months.map(x => ({...x, rate: x.missed ? Math.round(got(x) / x.missed * 100) : 0})), [['rate', 'got a call, text or second try', '#03A6B0']], {full: 1, show: x => x + '%', empty: 'missed', more: x => `${got(x)} of ${x.missed} missed`})
+    + `</div><p class="fine">From Google Voice through ${v.through}. Someone who calls twice before hearing back counts once. Calls from a personal phone are not here, and some callers are spam.</p>`;
+};
+function show() {
+  const on = document.activeElement, typing = on && on.id === 'task' && {at: on.selectionStart};
+  todo = jobs().filter(t => !ticked(t)).length; nav(); $('main').innerHTML = views[tab]();
+  const box = typing && $('task');
+  if (box) { box.focus({preventScroll: true}); box.setSelectionRange(typing.at, typing.at); }
+}
+$('nav').onclick = e => { const b = e.target.closest('[data-tab]'); if (b && d) { tab = b.dataset.tab; show(); $('nav').querySelector('[aria-current]').focus(); } };
+$('main').oninput = e => { if (e.target.id === 'task') draft = e.target.value; };
+$('main').onsubmit = async e => {
+  e.preventDefault();
+  const text = draft.trim(), at = Date.now();
+  if (!text || busy) return;
+  if (await save(list => [...list, {id: 't' + at, text, at}])) draft = '';
+  show(); const box = $('task'); if (box) { box.value = draft; box.focus(); }
+};
+$('main').onclick = async e => {
+  const x = e.target.closest('[data-drop]');
+  if (x) { const id = x.dataset.drop; await save(list => list.filter(t => t.id !== id)); return show(); }
+  const b = e.target.closest('[data-week]'); if (b) { pick = +b.dataset.week; show(); $('main').querySelector(`[data-week="${pick}"]`).focus({preventScroll: true}); } };
+
+$('main').onchange = e => {
+  const id = e.target.dataset.id, t = id && jobs().find(x => x.id === id);
+  if (!t) return;
+  if (t.mine) {
+    const on = e.target.checked ? Date.now() : 0, was = tasks, set = list => list.map(x => x.id === id ? {...x, done: on} : x);
+    if (busy) return show();
+    tasks = set(tasks);   // shows right away, and goes back if it does not save
+    return save(set).then(ok => { if (!ok) tasks = was; show(); const c = $('main').querySelector(`[data-id=${id}]`); if (c) c.focus(); });
+  }
+  if (ticks.day !== day()) ticks = {day: day()};
+  e.target.checked ? ticks[id] = t.k : delete ticks[id];
+  try { localStorage.setItem('dt-ticks', JSON.stringify(ticks)); } catch {}
+  show(); $('main').querySelector(`[data-id=${id}]`).focus();
+};
+nav();
+$('main').innerHTML = `<h1>Rocky’s results</h1><div class="charts">${[180, 180, 480, 170].map((h, i) => `<span class="bone ${i > 1 ? 'full' : ''}" style="height:${h}px"></span>`).join('')}</div>`;
+const stuck = text => { document.body.classList.add('ready'); $('updated').textContent = ''; $('main').innerHTML = `<p class="err">${text}</p>`; };
+async function load() {
+  if (!key) return stuck('Open this with the full link David sent you.');
+  try {
+    const r = await fetch('data.json?t=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) throw new Error(r.status);
+    const box = await r.json();
+    let next;
+    try { next = await unseal(box); }
+    catch (e) { if (!had || had === key) throw e; key = had; next = await unseal(box); }
+    if (key !== had) { had = key; try { localStorage.setItem('dt-key', key); } catch {} }
+    if (d && d.updated === next.updated) return;
+    d = next; show(); document.body.classList.add('ready');
+    $('updated').textContent = 'Updated ' + new Date(d.updated).toLocaleString('en-US', {weekday: 'long', hour: 'numeric', minute: '2-digit'}) + (Date.now() - d.updated > 15 * 3600e3 ? '. These numbers are old, tell David.' : '');
+  } catch (e) {
+    if (!document.body.classList.contains('ready')) stuck(['OperationError', 'DataError', 'InvalidCharacterError'].includes(e.name) ? 'That link is not complete. Open the full link David sent you.' : 'Could not load the numbers. Check your internet and refresh.');
+  }
+}
+const refresh = () => load().then(loadTasks);
+refresh();
+setInterval(refresh, 600000);
+document.addEventListener('visibilitychange', () => document.hidden || refresh());
+</script>
+</body>
+</html>
